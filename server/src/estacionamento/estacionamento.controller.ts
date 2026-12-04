@@ -4,31 +4,38 @@ import { SupabaseJwtGuard } from '../auth/guards/supabase-jwt.guard';
 import type { AuthenticatedUser } from '../auth/strategies/supabase-jwt.strategy';
 import { EstacionamentoService } from './estacionamento.service';
 
+// Namespace REST próprio (separação de domínio, pedido do usuário) —
+// espelha o padrão já usado por BilheteriaController (@Controller('bilheteria')).
+// Antes, as rotas de CRUD viviam soltas em /eventos/:id/estacionamentos/...
+// (sem prefixo de módulo) enquanto só as operacionais (entrada/saída/sessões)
+// já tinham o prefixo 'estacionamento'. Agora todo o controller mora sob
+// /estacionamento, sem repetir "estacionamentos" (plural) nas rotas de CRUD
+// já que o prefixo do controller cobre isso.
 @UseGuards(SupabaseJwtGuard)
-@Controller()
+@Controller('estacionamento')
 export class EstacionamentoController {
   constructor(private readonly estacionamento: EstacionamentoService) {}
 
   // ── CRUD de estacionamentos (dono do evento) ─────────────────────────────
 
-  @Get('eventos/:id/estacionamentos')
+  @Get('eventos/:id')
   listEstacionamentos(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.estacionamento.listEstacionamentos(user.id, id);
   }
 
   // Fase 7.2, G7 — leitura pra tela de atendente (dono OU staff com
   // permissão de entrada/saída), diferente da rota acima (só dono).
-  @Get('eventos/:id/estacionamentos/ativos')
+  @Get('eventos/:id/ativos')
   listEstacionamentosAtivos(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.estacionamento.listEstacionamentosAtivos(user.id, id);
   }
 
-  @Post('eventos/:id/estacionamentos')
+  @Post('eventos/:id')
   criarEstacionamento(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() body: any) {
     return this.estacionamento.criarEstacionamento(user.id, id, body);
   }
 
-  @Patch('eventos/:id/estacionamentos/:estacionamentoId')
+  @Patch('eventos/:id/:estacionamentoId')
   atualizarEstacionamento(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -38,7 +45,7 @@ export class EstacionamentoController {
     return this.estacionamento.atualizarEstacionamento(user.id, id, estacionamentoId, body);
   }
 
-  @Delete('eventos/:id/estacionamentos/:estacionamentoId')
+  @Delete('eventos/:id/:estacionamentoId')
   removerEstacionamento(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -49,7 +56,7 @@ export class EstacionamentoController {
 
   // ── Portões ───────────────────────────────────────────────────────────────
 
-  @Post('eventos/:id/estacionamentos/:estacionamentoId/portoes')
+  @Post('eventos/:id/:estacionamentoId/portoes')
   criarPortao(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -59,7 +66,7 @@ export class EstacionamentoController {
     return this.estacionamento.criarPortao(user.id, id, estacionamentoId, body);
   }
 
-  @Patch('eventos/:id/estacionamentos/:estacionamentoId/portoes/:portaoId')
+  @Patch('eventos/:id/:estacionamentoId/portoes/:portaoId')
   atualizarPortao(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -70,7 +77,7 @@ export class EstacionamentoController {
     return this.estacionamento.atualizarPortao(user.id, id, estacionamentoId, portaoId, body);
   }
 
-  @Delete('eventos/:id/estacionamentos/:estacionamentoId/portoes/:portaoId')
+  @Delete('eventos/:id/:estacionamentoId/portoes/:portaoId')
   removerPortao(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -82,28 +89,28 @@ export class EstacionamentoController {
 
   // ── Operação (entrada/saída/sessões) ─────────────────────────────────────
 
-  @Post('estacionamento/entrada')
+  @Post('entrada')
   entrada(@CurrentUser() user: AuthenticatedUser, @Body() body: any) {
     return this.estacionamento.entrada(user.id, body);
   }
 
-  @Post('estacionamento/saida')
+  @Post('saida')
   saida(@CurrentUser() user: AuthenticatedUser, @Body() body: any) {
     return this.estacionamento.saida(user.id, body);
   }
 
-  @Get('estacionamento/placa-lookup')
+  @Get('placa-lookup')
   placaLookup(@Query('placa') placa?: string) {
     if (!placa?.trim()) throw new BadRequestException('Placa não informada');
     return this.estacionamento.placaLookup(placa.trim());
   }
 
-  @Get('estacionamento/:eventoId/sessoes')
+  @Get(':eventoId/sessoes')
   listSessoes(@CurrentUser() user: AuthenticatedUser, @Param('eventoId') eventoId: string, @Query('status') status?: string) {
     return this.estacionamento.listSessoes(user.id, eventoId, status ?? 'aberto');
   }
 
-  @Post('estacionamento/:eventoId/abrir-caixa')
+  @Post(':eventoId/abrir-caixa')
   abrirCaixa(@CurrentUser() user: AuthenticatedUser, @Param('eventoId') eventoId: string, @Body() body: any) {
     return this.estacionamento.abrirCaixa(user.id, eventoId, body);
   }
