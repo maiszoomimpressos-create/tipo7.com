@@ -64,7 +64,7 @@ export default async function EstacionamentoPage({ params }: Props) {
 
   const [caixaRes, estacionamentosRes] = await Promise.all([
     apiFetchServer(`/api/eventos/${eventoId}/meu-caixa`),
-    apiFetchServer(`/api/eventos/${eventoId}/estacionamentos/ativos`),
+    apiFetchServer(`/api/estacionamento/eventos/${eventoId}/ativos`),
   ])
 
   const caixaAberto = caixaRes.ok ? await caixaRes.json() as { id: string; nome: string } | null : null

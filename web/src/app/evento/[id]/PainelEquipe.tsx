@@ -146,7 +146,7 @@ export function PainelEquipe({ eventoId }: Props) {
 
   async function carregarPortoes() {
     try {
-      const res  = await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos`)
+      const res  = await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}`)
       const data = await res.json() as {
         estacionamentos?: { id: string; nome: string; estacionamento_portoes?: { id: string; nome: string; tipo: Portao['tipo'] }[] }[]
       }

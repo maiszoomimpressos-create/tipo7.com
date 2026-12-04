@@ -59,7 +59,7 @@ export class EstacionamentoService {
     return { estacionamentos: estacionamentos.map(mapEstacionamento) };
   }
 
-  // GET /eventos/:id/estacionamentos/ativos — porte de
+  // GET /estacionamento/eventos/:id/ativos — porte de
   // estacionamento/[eventoId]/page.tsx (Fase 7.2, G7). Diferente do CRUD
   // acima (só dono), libera também staff ativo com permissão de entrada
   // OU saída — o atendente do portão não é dono do evento.
