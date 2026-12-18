@@ -1,159 +1,11 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Car, ShoppingCart, UtensilsCrossed, Check, Loader2, Plus, Wallet, ExternalLink } from 'lucide-react'
+import { Loader2, Plus, Wallet, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiFetchAuth } from '@/lib/apiFetch'
-import { GerenciadorEstacionamentos } from '@/app/estacionamento/[eventoId]/GerenciadorEstacionamentos'
-import { GerenciadorBilheterias } from '@/app/bilheteria/[eventoId]/GerenciadorBilheterias'
 
 const ACCENT = '#E8B84B'
-
-type StepId = 'estacionamento' | 'bilheteria' | 'tenda'
-
-const STEPS: { id: StepId; label: string; icon: React.ElementType }[] = [
-  { id: 'estacionamento', label: 'Estacionamento', icon: Car },
-  { id: 'bilheteria',     label: 'Bilheteria',      icon: ShoppingCart },
-  { id: 'tenda',          label: 'Tenda',           icon: UtensilsCrossed },
-]
-
-interface Props {
-  eventoId:    string
-  eventoTitle: string
-  moduloEstacionamentoInicial: boolean
-}
-
-// Pedido do usuário (03/09/2026): em vez de 3 telas soltas (Estacionamento/
-// Bilheteria/Tenda cada uma com seu próprio botão de navegação, "bagunçado"
-// nas palavras dele), um fluxo único e sequencial — cada setor pergunta
-// "nome + quantos caixas" (mesmo método já usado no Estacionamento pra
-// portões), passo a passo. Reaproveita os componentes que já existiam
-// (GerenciadorEstacionamentos, GerenciadorBilheterias) como conteúdo de
-// cada passo — não recria a lógica deles, só junta num fluxo só.
-export function LocaisWizard({ eventoId, eventoTitle, moduloEstacionamentoInicial }: Props) {
-  const [passo, setPasso] = useState(0)
-  const [moduloEstacionamento, setModuloEstacionamento] = useState(moduloEstacionamentoInicial)
-
-  const stepAtual = STEPS[passo].id
-
-  return (
-    <div className="flex flex-col gap-6">
-      {/* Indicador de passos — clicável (não é obrigatório seguir em ordem,
-          os 3 setores são independentes), mas a ordem sugerida em Next/
-          Voltar segue a sequência combinada com o usuário. */}
-      <div className="flex items-center gap-1.5">
-        {STEPS.map((s, i) => {
-          const Icon = s.icon
-          const ativo = i === passo
-          return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setPasso(i)}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"
-              style={{
-                background: ativo ? `${ACCENT}12` : 'transparent',
-                color:      ativo ? ACCENT : '#555',
-                border:     `1px solid ${ativo ? `${ACCENT}35` : '#1a1a1a'}`,
-                fontFamily: 'var(--font-dm-sans)',
-              }}
-            >
-              <span
-                className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0"
-                style={{ background: ativo ? ACCENT : '#1c1c1c', color: ativo ? '#070707' : '#666' }}
-              >
-                {i + 1}
-              </span>
-              <Icon size={13} />
-              {s.label}
-            </button>
-          )
-        })}
-      </div>
-
-      {stepAtual === 'estacionamento' && (
-        moduloEstacionamento ? (
-          <GerenciadorEstacionamentos eventoId={eventoId} eventoTitle={eventoTitle} embutido />
-        ) : (
-          <AtivarEstacionamento eventoId={eventoId} onAtivado={() => setModuloEstacionamento(true)} />
-        )
-      )}
-
-      {stepAtual === 'bilheteria' && (
-        <GerenciadorBilheterias eventoId={eventoId} eventoTitle={eventoTitle} embutido />
-      )}
-
-      {stepAtual === 'tenda' && (
-        <TendaStep eventoId={eventoId} />
-      )}
-
-      {/* Navegação sequencial — reforça a ordem sugerida sem travar quem
-          clicar direto num passo lá em cima. */}
-      <div className="flex items-center justify-between pt-2 border-t border-[#141414]">
-        <button type="button" onClick={() => setPasso(p => Math.max(0, p - 1))} disabled={passo === 0}
-          className="px-4 py-2 rounded-xl text-xs font-medium border border-[#1e1e1e] text-[#777] disabled:opacity-30 transition-colors"
-          style={{ fontFamily: 'var(--font-dm-sans)' }}>
-          Voltar
-        </button>
-        {passo < STEPS.length - 1 ? (
-          <button type="button" onClick={() => setPasso(p => Math.min(STEPS.length - 1, p + 1))}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-[#070707]"
-            style={{ background: ACCENT, fontFamily: 'var(--font-dm-sans)' }}>
-            Próximo — {STEPS[passo + 1].label}
-          </button>
-        ) : (
-          <a href={`/evento/${eventoId}/gerenciar/equipe`}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-[#070707]"
-            style={{ background: ACCENT, fontFamily: 'var(--font-dm-sans)' }}>
-            <Check size={13} /> Concluído — ir pra Equipe
-          </a>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// Mesma lógica de EstacionamentoAtivacaoClient.tsx (só movida pra dentro do
-// passo do wizard, em vez de bloquear a rota inteira).
-function AtivarEstacionamento({ eventoId, onAtivado }: { eventoId: string; onAtivado: () => void }) {
-  const [ativando, setAtivando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-
-  async function ativar() {
-    setAtivando(true); setErro(null)
-    try {
-      const res = await apiFetchAuth(`/api/eventos/${eventoId}/modulos`, {
-        method:  'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ moduloEstacionamento: true }),
-      })
-      const data = await res.json()
-      if (!res.ok) { setErro(data.error ?? 'Erro ao ativar'); return }
-      onAtivado()
-    } finally {
-      setAtivando(false)
-    }
-  }
-
-  return (
-    <div className="flex flex-col items-center text-center gap-3 py-10">
-      <Car size={28} className="text-[#444]" />
-      <p className="text-white text-sm font-medium" style={{ fontFamily: 'var(--font-dm-sans)' }}>
-        Estacionamento ainda não está ativado neste evento
-      </p>
-      <p className="text-[#555] text-xs max-w-xs" style={{ fontFamily: 'var(--font-dm-sans)' }}>
-        Pode ativar a qualquer momento, mesmo com o evento já publicado — não afeta o que já está configurado.
-      </p>
-      {erro && <p className="text-red-400 text-xs">{erro}</p>}
-      <button type="button" onClick={ativar} disabled={ativando}
-        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-[#070707] disabled:opacity-40"
-        style={{ background: ACCENT, fontFamily: 'var(--font-dm-sans)' }}>
-        {ativando ? <Loader2 size={14} className="animate-spin" /> : <Car size={14} />}
-        Ativar estacionamento
-      </button>
-    </div>
-  )
-}
 
 interface Tenda {
   id:           string
@@ -162,14 +14,21 @@ interface Tenda {
   qtdCaixas:    number
 }
 
+interface Props {
+  eventoId: string
+}
+
+// Extraído do antigo wizard único "Locais e Caixas" (LocaisWizard.tsx,
+// removido) — Tenda ganha tela própria, separada de Estacionamento e
+// Bilheteria (pedido do usuário, separação total de domínio).
+//
 // Tenda é um EVENTO FILHO de verdade (não um local simples como Estacio-
 // namento/Bilheteria) — tem catálogo de ingresso próprio, status de
-// publicação etc. Pra caber no mesmo padrão "nome + quantos caixas" que o
-// usuário pediu, esse passo só cuida da CASCA (criar o filho + os caixas
+// publicação etc. Essa tela só cuida da CASCA (criar o filho + os caixas
 // dele) — "o que é vendido lá" continua no fluxo de ingressos já existente
 // pro evento filho (link "Configurar itens vendidos" abaixo), porque é uma
 // etapa genuinamente diferente (catálogo/preço), não "local e caixa".
-function TendaStep({ eventoId }: { eventoId: string }) {
+export function TendaClient({ eventoId }: Props) {
   const [tendas, setTendas]         = useState<Tenda[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro]             = useState<string | null>(null)

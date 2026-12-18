@@ -1,13 +1,24 @@
-import { redirect } from 'next/navigation'
+import { apiFetchServer } from '@/lib/apiFetchServer'
+import { notFound } from 'next/navigation'
+import { GerenciadorBilheterias } from '@/app/bilheteria/[eventoId]/GerenciadorBilheterias'
 
 interface Props {
   params: Promise<{ id: string }>
 }
 
-// Consolidado (03/09/2026, pedido do usuário) dentro do wizard único
-// "Locais e Caixas" — ver /evento/[id]/gerenciar/locais/LocaisWizard.tsx.
-// Redirect em vez de apagar a rota, pra não quebrar link/favorito antigo.
+// Tela de admin exclusiva da Bilheteria (restaurada — separação total de
+// domínio pedida pelo usuário; desfaz o wizard único "Locais e Caixas").
+// Sem etapa de "ativação de módulo": bilheteria não é opcional como
+// estacionamento, todo evento vende ingresso.
 export default async function GerenciarBilheteriaPage({ params }: Props) {
   const { id } = await params
-  redirect(`/evento/${id}/gerenciar/locais`)
+  const acessoRes = await apiFetchServer(`/api/eventos/${id}/meu-acesso`)
+  if (!acessoRes.ok) notFound()
+  const acesso = await acessoRes.json() as { evento: { title: string | null } | null }
+
+  return (
+    <div className="p-6 max-w-3xl">
+      <GerenciadorBilheterias eventoId={id} eventoTitle={acesso.evento?.title ?? 'Evento'} embutido />
+    </div>
+  )
 }

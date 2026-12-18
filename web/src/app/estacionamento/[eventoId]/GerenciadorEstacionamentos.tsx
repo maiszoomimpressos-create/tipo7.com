@@ -161,7 +161,7 @@ function PortoesEditor({
     if (!editandoId || !nomeEditado.trim()) return
     setSalvandoEdicao(true)
     try {
-      const res = await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${estacionamentoId}/portoes/${editandoId}`, {
+      const res = await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${estacionamentoId}/portoes/${editandoId}`, {
         method:  'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ nome: nomeEditado.trim(), tipo: tipoEditado }),
@@ -180,7 +180,7 @@ function PortoesEditor({
     if (!novoNome.trim()) return
     setSalvando(true)
     try {
-      const res = await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${estacionamentoId}/portoes`, {
+      const res = await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${estacionamentoId}/portoes`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ nome: novoNome.trim(), tipo: novoTipo }),
@@ -198,13 +198,13 @@ function PortoesEditor({
 
   const excluir = async (portaoId: string) => {
     if (!confirm('Excluir este portão?')) return
-    await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${estacionamentoId}/portoes/${portaoId}`, { method: 'DELETE' })
+    await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${estacionamentoId}/portoes/${portaoId}`, { method: 'DELETE' })
     setPortoes(prev => prev.filter(p => p.id !== portaoId))
     onMudou?.()
   }
 
   const toggleAtivo = async (portao: Portao) => {
-    await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${estacionamentoId}/portoes/${portao.id}`, {
+    await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${estacionamentoId}/portoes/${portao.id}`, {
       method:  'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ ativo: !portao.ativo }),
@@ -350,7 +350,7 @@ export function GerenciadorEstacionamentos({ eventoId, eventoTitle, embutido }: 
 
   const carregar = useCallback(async () => {
     const [resEst, resCaixas] = await Promise.all([
-      apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos`),
+      apiFetchAuth(`/api/estacionamento/eventos/${eventoId}`),
       apiFetchAuth(`/api/eventos/${eventoId}/caixas`),
     ])
     const dataEst    = await resEst.json()
@@ -364,14 +364,14 @@ export function GerenciadorEstacionamentos({ eventoId, eventoTitle, embutido }: 
 
   const handleExcluir = async (id: string) => {
     if (!confirm('Excluir este estacionamento?')) return
-    const res = await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${id}`, { method: 'DELETE' })
+    const res = await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${id}`, { method: 'DELETE' })
     const data = await res.json()
     if (!res.ok) { setErro(data.message ?? data.error ?? 'Erro ao excluir'); return }
     await carregar()
   }
 
   const handleToggleAtivo = async (e: Estacionamento) => {
-    await apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${e.id}`, {
+    await apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${e.id}`, {
       method:  'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ ativo: !e.ativo }),
@@ -702,7 +702,7 @@ function EstacionamentoModal({ eventoId, estacionamento, onFechar, onSalvo, onPo
     if (!nome.trim()) return
     setSalvando(true); setErro(null)
     try {
-      const url    = editando ? `/api/eventos/${eventoId}/estacionamentos/${estacionamento.id}` : `/api/eventos/${eventoId}/estacionamentos`
+      const url    = editando ? `/api/estacionamento/eventos/${eventoId}/${estacionamento.id}` : `/api/estacionamento/eventos/${eventoId}`
       const method = editando ? 'PATCH' : 'POST'
       const res = await apiFetchAuth(url, {
         method,
@@ -728,7 +728,7 @@ function EstacionamentoModal({ eventoId, estacionamento, onFechar, onSalvo, onPo
       if (!editando && data.estacionamento?.id) {
         const novosValidos = portoesNovos.filter(p => p.nome.trim())
         await Promise.all(novosValidos.map(p =>
-          apiFetchAuth(`/api/eventos/${eventoId}/estacionamentos/${data.estacionamento.id}/portoes`, {
+          apiFetchAuth(`/api/estacionamento/eventos/${eventoId}/${data.estacionamento.id}/portoes`, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
             body:    JSON.stringify({ nome: p.nome.trim(), tipo: p.tipo }),
